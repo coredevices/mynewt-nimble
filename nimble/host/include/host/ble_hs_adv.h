@@ -296,6 +296,12 @@ struct ble_hs_adv_fields {
 /** BR/EDR Not Supported Flag. */
 #define BLE_HS_ADV_F_BREDR_UNSUP                0x04
 
+/** Simultaneous LE and BR/EDR to Same Device Capable (Controller) Flag. */
+#define BLE_HS_ADV_F_LE_BREDR_CONTROLLER 0x08
+
+/** Simultaneous LE and BR/EDR to Same Device Capable (Host) Flag. */
+#define BLE_HS_ADV_F_LE_BREDR_HOST 0x10
+
 /** @} */
 
 /**

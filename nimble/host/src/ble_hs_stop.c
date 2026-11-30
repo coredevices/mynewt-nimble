@@ -21,6 +21,9 @@
 #include "sysinit/sysinit.h"
 #include "syscfg/syscfg.h"
 #include "ble_hs_priv.h"
+#if MYNEWT_VAL(BLE_BREDR)
+#include "ble_br_priv.h"
+#endif
 #include "host/ble_hs_stop.h"
 #include "nimble/nimble_npl.h"
 #ifndef MYNEWT
@@ -78,6 +81,11 @@ ble_hs_stop_done(int status)
      * it internally (via ble_gap_conn_broken, ble_hs_atomic_*, etc).
      */
     ble_gap_reset_state(0);
+
+#if MYNEWT_VAL(BLE_BREDR)
+    /* The reset took what was left of BR/EDR in the controller */
+    ble_br_hs_reset();
+#endif
 
     /* After LL reset the controller loses its random address */
     ble_hs_id_reset();
@@ -186,6 +194,35 @@ ble_hs_stop_gap_event(struct ble_gap_event *event, void *arg)
     return 0;
 }
 
+#if MYNEWT_VAL(BLE_BREDR)
+static int
+ble_hs_stop_br_call(void *arg)
+{
+    ble_hs_stop_conn_cnt += ble_br_hs_stop();
+
+    return 0;
+}
+
+/**
+ * Called when a BR/EDR connection ended; the stop procedure waits for the
+ * ones it terminates.
+ */
+void
+ble_hs_stop_br_disconnected(void)
+{
+    if (ble_hs_enabled_state != BLE_HS_ENABLED_STATE_STOPPING ||
+        ble_hs_stop_conn_cnt == 0) {
+        return;
+    }
+
+    ble_hs_stop_conn_cnt--;
+
+    if (ble_hs_stop_conn_cnt == 0) {
+        ble_hs_stop_done(0);
+    }
+}
+#endif
+
 /**
  * Registers a listener to listen for completion of the current stop procedure.
  */
@@ -281,6 +318,13 @@ ble_hs_stop(struct ble_hs_stop_listener *listener,
     ble_hs_lock();
     ble_hs_conn_foreach(ble_hs_stop_terminate_conn, NULL);
     ble_hs_unlock();
+
+#if MYNEWT_VAL(BLE_BREDR)
+    /* Page and inquiry scans are turned off and the BR/EDR connections
+     * terminated, on the host task as all of BR/EDR.
+     */
+    ble_br_hs_call(ble_hs_stop_br_call, NULL);
+#endif
 
     if (ble_hs_stop_conn_cnt > 0) {
         ble_npl_callout_reset(&ble_hs_stop_terminate_tmo,
