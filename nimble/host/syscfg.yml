@@ -539,6 +539,89 @@ syscfg.defs:
         restrictions:
             - 'BLE_ISO_BROADCAST_SOURCE if 0'
 
+    # BR/EDR settings.
+    BLE_BREDR:
+        description: >
+            Enables BR/EDR (Bluetooth Classic) support in the host, next to
+            LE, on a dual-mode controller. Host flow control does not cover
+            BR/EDR connections, so the two cannot be combined.
+        value: 0
+        restrictions:
+            - '!BLE_HS_FLOW_CTRL if 1'
+    BLE_BREDR_MAX_CONNECTIONS:
+        description: >
+            The maximum number of concurrent BR/EDR ACL connections.
+        value: 1
+    BLE_BREDR_IDLE_TIMEOUT:
+        description: >
+            Time, in milliseconds, after which a BR/EDR connection that has
+            no L2CAP channel and no synchronous connection is terminated, so
+            that a peer that does nothing does not keep others from
+            connecting. 0 keeps such connections.
+        value: 30000
+    BLE_BREDR_MIN_ENC_KEY_SIZE:
+        description: >
+            The shortest encryption key, in bytes, a BR/EDR connection may
+            have to count as encrypted. A connection that turns encryption
+            on with a shorter one is terminated.
+        value: 16
+        range: 7..16
+    BLE_BREDR_SC:
+        description: >
+            Enables Secure Connections for BR/EDR connections. A controller
+            that has them is told the host does too, so connections to peers
+            that also do are paired with P-256 and encrypted with AES-CCM.
+            Other peers are paired and encrypted as without it.
+        value: 1
+    BLE_BREDR_MAX_LINK_KEYS:
+        description: >
+            The number of BR/EDR link keys the store keeps.
+        value: 2
+    BLE_BREDR_L2CAP_MAX_CHANS:
+        description: >
+            The number of BR/EDR L2CAP channels, over all connections.
+        value: 4
+    BLE_BREDR_L2CAP_MTU:
+        description: >
+            The largest SDU the host accepts on a BR/EDR L2CAP channel.
+        value: 672
+    BLE_BREDR_L2CAP_ERTM:
+        description: >
+            Enables Enhanced Retransmission Mode on the BR/EDR L2CAP
+            channels that ask for it.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+    BLE_BREDR_L2CAP_ERTM_MAX_CHANS:
+        description: >
+            The number of BR/EDR L2CAP channels that can be in Enhanced
+            Retransmission Mode at a time.
+        value: 1
+    BLE_BREDR_L2CAP_ERTM_MPS:
+        description: >
+            The largest payload of an I-frame the host accepts and sends.
+            It is at most BLE_BREDR_L2CAP_MTU.
+        value: 672
+        range: 48..65529
+    BLE_BREDR_L2CAP_ERTM_RX_WINDOW:
+        description: >
+            The number of I-frames the peer may send ahead of their
+            acknowledgement.
+        value: 8
+        range: 1..32
+    BLE_BREDR_L2CAP_ERTM_TX_WINDOW:
+        description: >
+            The number of I-frames the host sends ahead of their
+            acknowledgement at most, if the peer takes as many.
+        value: 4
+        range: 1..63
+    BLE_BREDR_L2CAP_ERTM_MAX_TRANSMIT:
+        description: >
+            The number of times the peer is told to send an I-frame before
+            it gives up on the channel; 0 for no limit.
+        value: 3
+        range: 0..255
+
 syscfg.logs:
     BLE_HS_LOG:
         module: MYNEWT_VAL(BLE_HS_LOG_MOD)
