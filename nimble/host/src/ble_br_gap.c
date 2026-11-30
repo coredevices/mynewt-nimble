@@ -952,6 +952,9 @@ ble_br_gap_rx_disconn_cmp(struct ble_br_conn *conn, uint8_t reason)
 #endif
     ble_br_sdp_conn_broken(conn->handle);
     ble_br_l2cap_conn_broken(conn);
+#if MYNEWT_VAL(BLE_BREDR_HFP_HF)
+    ble_br_hfp_hf_conn_broken(event.disconnect.conn_handle);
+#endif
     ble_br_conn_free(conn);
 
     ble_br_gap_event(&event);
@@ -1037,6 +1040,9 @@ ble_br_gap_rx_enc_change(struct ble_br_conn *conn, uint8_t status, uint8_t mode)
     event.enc_change.sec_state = conn->sec_state;
 
     ble_br_l2cap_enc_change(conn);
+#if MYNEWT_VAL(BLE_BREDR_HFP_HF)
+    ble_br_hfp_hf_enc_change(conn->handle, event.enc_change.status);
+#endif
 
     ble_br_gap_event(&event);
 }
