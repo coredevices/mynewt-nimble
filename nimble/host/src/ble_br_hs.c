@@ -185,6 +185,9 @@ ble_br_hs_timer(void)
     ble_br_l2cap_timer(now, &ticks);
     ble_br_sdp_timer(now, &ticks);
     ble_br_rfcomm_timer(now, &ticks);
+#if MYNEWT_VAL(BLE_BREDR_SCO)
+    ble_br_sco_timer(now, &ticks);
+#endif
     /* Last, as the others may have closed what kept a connection in use */
     ble_br_hs_idle_timer(now, &ticks);
 
@@ -464,6 +467,11 @@ ble_br_hs_rx_evt(const struct ble_hci_ev *ev)
     }
 
     rc = ble_br_gap_rx_evt(ev->opcode, ev->data, ev->length);
+#if MYNEWT_VAL(BLE_BREDR_SCO)
+    if (rc == BLE_HS_ENOTSUP) {
+        rc = ble_br_sco_rx_evt(ev->opcode, ev->data, ev->length);
+    }
+#endif
 
     ble_br_hs_idle_update_all();
 
@@ -501,7 +509,11 @@ ble_br_hs_rx_disconn_cmp(const struct ble_hci_ev_disconn_cmp *ev)
         }
     }
 
+#if MYNEWT_VAL(BLE_BREDR_SCO)
+    return ble_br_sco_rx_disconn_cmp(handle, ev->reason);
+#else
     return BLE_HS_ENOENT;
+#endif
 }
 
 int
@@ -617,6 +629,9 @@ ble_br_hs_reset(void)
         }
     }
 
+#if MYNEWT_VAL(BLE_BREDR_SCO)
+    ble_br_sco_reset();
+#endif
     ble_br_gap_reset();
 
     ble_br_hs_supported = false;
@@ -636,6 +651,10 @@ ble_br_hs_init(void)
     ble_br_hs_idle_timeout = MYNEWT_VAL(BLE_BREDR_IDLE_TIMEOUT);
 
     ble_br_gap_init();
+#if MYNEWT_VAL(BLE_BREDR_SCO)
+    ble_br_sco_set_ops(NULL);
+    ble_br_sco_reset();
+#endif
     ble_br_l2cap_init();
     ble_br_sdp_init();
     ble_br_rfcomm_init();
