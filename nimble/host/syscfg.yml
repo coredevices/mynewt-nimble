@@ -621,6 +621,17 @@ syscfg.defs:
             it gives up on the channel; 0 for no limit.
         value: 3
         range: 0..255
+    BLE_BREDR_SDP_MAX_RECORDS:
+        description: >
+            The number of service records the SDP server can hold.
+        value: 2
+    BLE_BREDR_SDP_MAX_SEARCHES:
+        description: >
+            The number of searches of a service of a peer the SDP client
+            can hold: one goes on at a time and the rest waits. Each
+            profile that connects to a peer makes one.
+        value: 2
+        range: 1..255
 
 syscfg.logs:
     BLE_HS_LOG:

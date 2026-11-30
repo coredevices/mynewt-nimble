@@ -221,6 +221,59 @@ void ble_br_l2cap_timer(ble_npl_time_t now, int32_t *ticks);
 /* Whether the connection has a channel, open or on its way */
 bool ble_br_l2cap_conn_has_chans(const struct ble_br_conn *conn);
 
+/* SDP (ble_br_sdp.c) */
+
+struct ble_br_sdp_attr {
+    uint16_t id;
+    /* The value, as a data element */
+    const uint8_t *value;
+    uint8_t value_len;
+};
+
+struct ble_br_sdp_record {
+    const struct ble_br_sdp_attr *attrs;
+    uint8_t num_attrs;
+    /* UUIDs a search matches the record with */
+    const uint16_t *uuids;
+    uint8_t num_uuids;
+};
+
+/* channel is 0 if the peer has no such service */
+typedef void ble_br_sdp_rfcomm_fn(uint16_t conn_handle, int status,
+                                  uint8_t channel, void *arg);
+
+/* What the record of a service tells of it */
+struct ble_br_sdp_service {
+    /* RFCOMM server channel, 0 if it has none */
+    uint8_t rfcomm_channel;
+    /* L2CAP PSM of an OBEX service, 0 if it has none */
+    uint16_t goep_l2cap_psm;
+    /* Version in the first profile descriptor, 0 if it has none */
+    uint16_t profile_version;
+    /* Features of a Phone Book Access server, if it tells them */
+    bool has_pbap_features;
+    uint32_t pbap_features;
+};
+
+/* service is NULL unless status is 0; it is only valid during the call */
+typedef void ble_br_sdp_service_fn(uint16_t conn_handle, int status,
+                                   const struct ble_br_sdp_service *service,
+                                   void *arg);
+
+void ble_br_sdp_init(void);
+void ble_br_sdp_timer(ble_npl_time_t now, int32_t *ticks);
+void ble_br_sdp_conn_broken(uint16_t conn_handle);
+int ble_br_sdp_register(const struct ble_br_sdp_record *record);
+/*
+ * Searches wait for the ones asked for before them: BLE_HS_EBUSY if there
+ * are BLE_BREDR_SDP_MAX_SEARCHES already.
+ */
+int ble_br_sdp_find_rfcomm(uint16_t conn_handle, uint16_t uuid16,
+                           ble_br_sdp_rfcomm_fn *cb, void *cb_arg);
+/* Like ble_br_sdp_find_rfcomm(), with all that is known of the service */
+int ble_br_sdp_find_service(uint16_t conn_handle, uint16_t uuid16,
+                            ble_br_sdp_service_fn *cb, void *cb_arg);
+
 #ifdef __cplusplus
 }
 #endif
