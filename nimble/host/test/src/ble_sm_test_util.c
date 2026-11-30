@@ -2863,16 +2863,26 @@ ble_sm_test_util_peer_sc_good_once_no_init(struct ble_sm_test_params *params,
     ble_hs_test_util_conn_disconnect(2);
 }
 
-static void
-ble_sm_test_util_peer_sc_good_once(struct ble_sm_test_params *params)
+void
+ble_sm_test_util_peer_sc_good_once_pre(struct ble_sm_test_params *params,
+                                       ble_sm_test_util_pre_fn *pre)
 {
     struct ble_sm_test_util_entity peer_entity;
     struct ble_sm_test_util_entity our_entity;
     struct ble_hs_conn *conn;
 
     ble_sm_test_util_init_good(params, 0, &conn, &our_entity, &peer_entity);
+    if (pre != NULL) {
+        pre(params);
+    }
     ble_sm_test_util_peer_sc_good_once_no_init(
         params, conn, &our_entity, &peer_entity);
+}
+
+void
+ble_sm_test_util_peer_sc_good_once(struct ble_sm_test_params *params)
+{
+    ble_sm_test_util_peer_sc_good_once_pre(params, NULL);
 }
 
 void
