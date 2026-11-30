@@ -315,6 +315,50 @@ uint16_t ble_br_rfcomm_dlc_conn_handle(const struct ble_br_rfcomm_dlc *dlc);
 /* The largest payload ble_br_rfcomm_send() takes */
 uint16_t ble_br_rfcomm_dlc_mtu(const struct ble_br_rfcomm_dlc *dlc);
 
+/* Synchronous connections (ble_br_sco.c) */
+
+struct ble_br_sco_params {
+    uint16_t voice_setting;
+    uint16_t max_latency;
+    uint8_t retrans_effort;
+    uint16_t pkt_type;
+};
+
+/* What the controller tells of the connection that is up */
+struct ble_br_sco_info {
+    uint8_t air_mode;
+    uint16_t rx_pkt_len;
+    uint16_t tx_pkt_len;
+};
+
+struct ble_br_sco_ops {
+    /* Whether to accept a connection, and how */
+    int (*accept)(const uint8_t *addr, uint8_t link_type,
+                  struct ble_br_sco_params *params);
+    void (*connected)(const uint8_t *addr, int status, uint16_t sco_handle);
+    void (*disconnected)(uint16_t sco_handle, int reason);
+    /* The controller changed the connection: see ble_br_sco_get_info() */
+    void (*changed)(uint16_t sco_handle);
+};
+
+void ble_br_sco_reset(void);
+void ble_br_sco_set_ops(const struct ble_br_sco_ops *ops);
+int ble_br_sco_connect(uint16_t conn_handle, const struct ble_br_sco_params *params);
+int ble_br_sco_disconnect(uint16_t sco_handle);
+/*
+ * Ends a connection its owner forgets from now: tried again for as long as
+ * the controller refuses, and nothing is told once it is done
+ */
+void ble_br_sco_release(uint16_t sco_handle);
+int ble_br_sco_get_info(uint16_t sco_handle, struct ble_br_sco_info *info);
+/* Whether a connection with the peer is being set up */
+bool ble_br_sco_is_pending(const uint8_t *addr);
+void ble_br_sco_timer(ble_npl_time_t now, int32_t *ticks);
+void ble_br_sco_rx_conn_request(const struct ble_hci_ev_conn_request *ev);
+int ble_br_sco_rx_evt(uint8_t code, const void *data, unsigned int len);
+int ble_br_sco_rx_disconn_cmp(uint16_t handle, uint8_t reason);
+void ble_br_sco_conn_broken(const uint8_t *addr);
+
 #ifdef __cplusplus
 }
 #endif
