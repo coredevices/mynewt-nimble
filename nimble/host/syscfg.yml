@@ -645,6 +645,41 @@ syscfg.defs:
         description: >
             Enables synchronous (SCO and eSCO) connections.
         value: 0
+    BLE_BREDR_HFP_HF:
+        description: >
+            Enables the Hands-Free role of the Hands-Free Profile.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+            - 'BLE_BREDR_SCO if 1'
+    BLE_BREDR_HFP_HF_MAX_CONNECTIONS:
+        description: >
+            The number of audio gateways the Hands-Free role can be
+            connected to at a time, each over its own ACL connection. Each
+            takes one of BLE_BREDR_RFCOMM_MAX_DLCS. Only one of them has
+            the audio at a time.
+        value: 1
+        range: 1..255
+    BLE_BREDR_HFP_HF_RFCOMM_CHANNEL:
+        description: >
+            The RFCOMM server channel of the Hands-Free service.
+        value: 1
+    BLE_BREDR_HFP_HF_WBS:
+        description: >
+            Enables wide band speech in the Hands-Free role: the codec of
+            the audio connection is negotiated with the audio gateway, which
+            may select mSBC. The application codes and decodes mSBC itself.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR_HFP_HF if 1'
+    BLE_BREDR_HFP_HF_ECNR:
+        description: >
+            Tells the audio gateway that the Hands-Free role cancels echo
+            or reduces noise, which the application does itself, and lets it
+            ask the audio gateway to stop doing so.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR_HFP_HF if 1'
 
 syscfg.logs:
     BLE_HS_LOG:
