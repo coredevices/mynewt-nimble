@@ -372,6 +372,188 @@ void ble_br_hfp_hf_conn_broken(uint16_t conn_handle);
 void ble_br_hfp_hf_enc_change(uint16_t conn_handle, int status);
 void ble_br_hfp_hf_timer(ble_npl_time_t now, int32_t *ticks);
 
+/* OBEX (ble_br_obex.c) */
+
+/* Requests, with the final bit */
+#define BLE_BR_OBEX_OP_CONNECT    0x80
+#define BLE_BR_OBEX_OP_DISCONNECT 0x81
+#define BLE_BR_OBEX_OP_GET        0x83
+#define BLE_BR_OBEX_OP_SETPATH    0x85
+#define BLE_BR_OBEX_OP_ABORT      0xff
+
+/* Response codes, with the final bit */
+#define BLE_BR_OBEX_RSP_CONTINUE        0x90
+#define BLE_BR_OBEX_RSP_SUCCESS         0xa0
+#define BLE_BR_OBEX_RSP_BAD_REQUEST     0xc0
+#define BLE_BR_OBEX_RSP_UNAUTHORIZED    0xc1
+#define BLE_BR_OBEX_RSP_FORBIDDEN       0xc3
+#define BLE_BR_OBEX_RSP_NOT_FOUND       0xc4
+#define BLE_BR_OBEX_RSP_NOT_IMPLEMENTED 0xd1
+#define BLE_BR_OBEX_RSP_UNAVAILABLE     0xd3
+
+/* Headers; the upper two bits tell how the value is encoded */
+#define BLE_BR_OBEX_HDR_NAME        0x01
+#define BLE_BR_OBEX_HDR_TYPE        0x42
+#define BLE_BR_OBEX_HDR_TARGET      0x46
+#define BLE_BR_OBEX_HDR_BODY        0x48
+#define BLE_BR_OBEX_HDR_END_OF_BODY 0x49
+#define BLE_BR_OBEX_HDR_WHO         0x4a
+#define BLE_BR_OBEX_HDR_APP_PARAMS  0x4c
+#define BLE_BR_OBEX_HDR_SRM         0x97
+#define BLE_BR_OBEX_HDR_SRMP        0x98
+#define BLE_BR_OBEX_HDR_LENGTH      0xc3
+#define BLE_BR_OBEX_HDR_CONN_ID     0xcb
+
+/* What a session goes over */
+#define BLE_BR_OBEX_TRANSPORT_RFCOMM 0
+#define BLE_BR_OBEX_TRANSPORT_L2CAP  1
+
+/* Flags of SETPATH: go up a level first, do not create the folder */
+#define BLE_BR_OBEX_SETPATH_F_UP        0x01
+#define BLE_BR_OBEX_SETPATH_F_NO_CREATE 0x02
+
+struct ble_br_obex;
+
+struct ble_br_obex_ops {
+    /* The session is up, or failed to come up and is gone */
+    void (*connected)(struct ble_br_obex *obex, int status, void *arg);
+    /* The session is gone, other than by ble_br_obex_close() */
+    void (*disconnected)(struct ble_br_obex *obex, int status, void *arg);
+    /*
+     * A response to GET or SETPATH. After Continue the next part of the
+     * object is asked for, unless the server sends it on its own. The
+     * headers are only valid during the call.
+     */
+    void (*response)(struct ble_br_obex *obex, uint8_t code,
+                     const uint8_t *hdrs, uint16_t hdrs_len, void *arg);
+};
+
+/*
+ * A client session, kept by the profile that uses it. It goes over an
+ * RFCOMM link or over an L2CAP channel in enhanced retransmission mode,
+ * where GET is in single response mode if the server agrees.
+ */
+struct ble_br_obex {
+    const struct ble_br_obex_ops *ops;
+    void *arg;
+    struct ble_br_rfcomm_dlc *dlc;
+#if MYNEWT_VAL(BLE_BREDR_L2CAP_ERTM)
+    struct ble_br_l2cap_chan *chan;
+#endif
+    uint8_t transport;
+    uint8_t state;
+    /* The request that waits for its response, 0 if none */
+    uint8_t op;
+    bool abort;
+    /* How far the single response mode of the GET in course got */
+    uint8_t srm;
+    /* What the server answered to CONNECT, 0 if it did not */
+    uint8_t connect_code;
+    /* The link could not be opened, or is of no use */
+    bool open_failed;
+    /* The owner asks for each next part of the object of a GET */
+    bool manual;
+    /* The owner has a part of the object and did not ask for the next yet */
+    bool held;
+    /* Responses to the GET in course in a row with nothing of the object */
+    uint8_t empty_cnt;
+    /* Why the session ends as soon as the timer runs, 0 if it does not */
+    int err;
+    bool has_conn_id;
+    uint32_t conn_id;
+    uint16_t peer_max_pkt_len;
+    ble_npl_time_t exp;
+    const uint8_t *target;
+    uint8_t target_len;
+    const uint8_t *app_params;
+    uint8_t app_params_len;
+
+    /* The request, sent a frame at a time */
+    uint8_t tx_buf[MYNEWT_VAL(BLE_BREDR_OBEX_MAX_PKT_LEN)];
+    uint16_t tx_len;
+    uint16_t tx_off;
+
+    /* The response being reassembled */
+    uint8_t rx_buf[MYNEWT_VAL(BLE_BREDR_OBEX_MAX_PKT_LEN)];
+    uint16_t rx_len;
+};
+
+/* Room for the headers of a request */
+struct ble_br_obex_buf {
+    uint8_t *data;
+    uint16_t size;
+    uint16_t len;
+};
+
+struct ble_br_obex_hdr {
+    uint8_t id;
+    /* The value of a byte sequence or of unicode text, in UTF-16BE */
+    const uint8_t *data;
+    uint16_t len;
+    /* The value of a one or four byte quantity */
+    uint32_t val;
+};
+
+void ble_br_obex_init(struct ble_br_obex *obex,
+                      const struct ble_br_obex_ops *ops, void *arg);
+/* Application parameters for CONNECT; they have to stay valid meanwhile */
+void ble_br_obex_set_app_params(struct ble_br_obex *obex,
+                                const uint8_t *params, uint8_t len);
+/*
+ * Opens the link, over RFCOMM or over L2CAP, and the session; target has to
+ * stay valid meanwhile
+ */
+int ble_br_obex_connect(struct ble_br_obex *obex, uint16_t conn_handle,
+                        uint8_t channel, const uint8_t *target, uint8_t target_len);
+int ble_br_obex_connect_l2cap(struct ble_br_obex *obex, uint16_t conn_handle,
+                              uint16_t psm, const uint8_t *target,
+                              uint8_t target_len);
+/* Ends the session in order: the owner is told when it is gone */
+int ble_br_obex_disconnect(struct ble_br_obex *obex);
+/* Drops the session and the link at once; the owner is not told */
+void ble_br_obex_close(struct ble_br_obex *obex);
+/*
+ * Starts a GET or SETPATH request: the headers go in buf, which
+ * ble_br_obex_req_send() then takes. flags is for SETPATH only.
+ */
+int ble_br_obex_req_begin(struct ble_br_obex *obex, uint8_t opcode,
+                          uint8_t flags, struct ble_br_obex_buf *buf);
+int ble_br_obex_req_send(struct ble_br_obex *obex, const struct ble_br_obex_buf *buf);
+/* Stops the GET in course: its last response is the one to ABORT */
+int ble_br_obex_abort(struct ble_br_obex *obex);
+/*
+ * Whether the owner asks for each next part of the object of a GET with
+ * ble_br_obex_next(), rather than the session as soon as it has one. The
+ * session has no time limit while it waits for the owner. Not to be changed
+ * while a GET is in course.
+ */
+void ble_br_obex_set_flow_control(struct ble_br_obex *obex, bool manual);
+/* Asks for the next part of the object, after a response that is not the last */
+int ble_br_obex_next(struct ble_br_obex *obex);
+void ble_br_obex_timer(struct ble_br_obex *obex, ble_npl_time_t now, int32_t *ticks);
+/* The host error code a response code stands for */
+int ble_br_obex_rsp_status(uint8_t code);
+
+int ble_br_obex_put_bytes(struct ble_br_obex_buf *buf, uint8_t id,
+                          const void *data, uint16_t len);
+int ble_br_obex_put_u32(struct ble_br_obex_buf *buf, uint8_t id, uint32_t val);
+/* Takes UTF-8; no text gives the empty header */
+int ble_br_obex_put_unicode(struct ble_br_obex_buf *buf, uint8_t id,
+                            const char *str, uint16_t len);
+/*
+ * Takes the next header off data: BLE_HS_EDONE when none is left,
+ * BLE_HS_EBADDATA if it does not fit in what is left.
+ */
+int ble_br_obex_hdr_next(const uint8_t **data, uint16_t *len,
+                         struct ble_br_obex_hdr *hdr);
+
+/* Phone Book Access (ble_br_pbap_pce.c) */
+
+void ble_br_pbap_pce_reset(void);
+void ble_br_pbap_pce_conn_broken(uint16_t conn_handle);
+void ble_br_pbap_pce_enc_change(uint16_t conn_handle, int status);
+void ble_br_pbap_pce_timer(ble_npl_time_t now, int32_t *ticks);
+
 #ifdef __cplusplus
 }
 #endif

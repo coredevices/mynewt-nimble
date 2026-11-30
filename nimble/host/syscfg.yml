@@ -680,6 +680,31 @@ syscfg.defs:
         value: 0
         restrictions:
             - 'BLE_BREDR_HFP_HF if 1'
+    BLE_BREDR_PBAP_PCE:
+        description: >
+            Enables the Phone Book Client Equipment role of the Phone Book
+            Access Profile. Its link is one more of BLE_BREDR_RFCOMM_MAX_DLCS
+            and its service record one more of BLE_BREDR_SDP_MAX_RECORDS.
+            With BLE_BREDR_L2CAP_ERTM it goes over L2CAP with a server that
+            does so, which takes one of BLE_BREDR_L2CAP_ERTM_MAX_CHANS, and
+            over RFCOMM otherwise.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+    BLE_BREDR_PBAP_PCE_MAX_CONNECTIONS:
+        description: >
+            The number of servers the Phone Book Client Equipment role can
+            be connected to at a time, each over its own ACL connection.
+            Each takes an OBEX session, and a link as BLE_BREDR_PBAP_PCE
+            tells.
+        value: 1
+        range: 1..255
+    BLE_BREDR_OBEX_MAX_PKT_LEN:
+        description: >
+            The largest OBEX packet the host accepts and sends. An OBEX
+            session keeps two buffers of this size.
+        value: 512
+        range: 255..65535
 
 syscfg.logs:
     BLE_HS_LOG:
