@@ -632,6 +632,15 @@ syscfg.defs:
             profile that connects to a peer makes one.
         value: 2
         range: 1..255
+    BLE_BREDR_RFCOMM_MAX_DLCS:
+        description: >
+            The number of RFCOMM data link connections, over all sessions.
+            Each profile connected over RFCOMM takes one.
+        value: 2
+    BLE_BREDR_RFCOMM_MTU:
+        description: >
+            The largest RFCOMM frame payload the host accepts.
+        value: 127
 
 syscfg.logs:
     BLE_HS_LOG:
