@@ -943,6 +943,7 @@ ble_br_gap_rx_disconn_cmp(struct ble_br_conn *conn, uint8_t reason)
     conn->flags &= ~BLE_BR_CONN_F_CONNECTED;
 
     /* The audio first: its end is told while its profile is still up */
+    ble_br_sdp_conn_broken(conn->handle);
     ble_br_l2cap_conn_broken(conn);
     ble_br_conn_free(conn);
 
