@@ -191,6 +191,9 @@ ble_br_hs_timer(void)
 #if MYNEWT_VAL(BLE_BREDR_HFP_HF)
     ble_br_hfp_hf_timer(now, &ticks);
 #endif
+#if MYNEWT_VAL(BLE_BREDR_PBAP_PCE)
+    ble_br_pbap_pce_timer(now, &ticks);
+#endif
     /* Last, as the others may have closed what kept a connection in use */
     ble_br_hs_idle_timer(now, &ticks);
 
@@ -663,6 +666,9 @@ ble_br_hs_init(void)
     ble_br_rfcomm_init();
 #if MYNEWT_VAL(BLE_BREDR_HFP_HF)
     ble_br_hfp_hf_reset();
+#endif
+#if MYNEWT_VAL(BLE_BREDR_PBAP_PCE)
+    ble_br_pbap_pce_reset();
 #endif
 }
 
