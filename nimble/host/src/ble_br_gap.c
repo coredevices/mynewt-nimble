@@ -155,6 +155,29 @@ ble_br_gap_link_key_event(const uint8_t *addr, const uint8_t *key, uint8_t key_t
     ble_br_gap_event(&event);
 }
 
+int
+ble_br_gap_derived_link_key(const uint8_t *addr, const uint8_t *key, bool authenticated)
+{
+    uint8_t key_type;
+    int rc;
+
+    key_type = authenticated ? BLE_HCI_LINK_KEY_TYPE_AUTH_P256
+                             : BLE_HCI_LINK_KEY_TYPE_UNAUTH_P256;
+
+    if (ble_br_gap_link_key_weaker(addr, key_type)) {
+        return BLE_HS_EAUTHEN;
+    }
+
+    rc = ble_br_gap_link_key_store(addr, key, key_type);
+    if (rc != 0) {
+        return rc;
+    }
+
+    ble_br_gap_link_key_event(addr, key, key_type);
+
+    return 0;
+}
+
 static int
 ble_br_gap_wr_name(void)
 {
