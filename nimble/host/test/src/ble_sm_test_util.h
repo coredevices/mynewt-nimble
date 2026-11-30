@@ -120,6 +120,11 @@ void ble_sm_test_util_peer_lgcy_fail_confirm(
 void ble_sm_test_util_peer_lgcy_good_once(struct ble_sm_test_params *params);
 void ble_sm_test_util_peer_lgcy_good(struct ble_sm_test_params *params);
 void ble_sm_test_util_peer_bonding_bad(uint16_t ediv, uint64_t rand_num);
+void ble_sm_test_util_peer_sc_good_once(struct ble_sm_test_params *params);
+/* Called once the host is set up for the pairing, before it starts */
+typedef void ble_sm_test_util_pre_fn(struct ble_sm_test_params *params);
+void ble_sm_test_util_peer_sc_good_once_pre(struct ble_sm_test_params *params,
+                                            ble_sm_test_util_pre_fn *pre);
 void ble_sm_test_util_peer_sc_good(struct ble_sm_test_params *params);
 void ble_sm_test_util_us_sc_good(struct ble_sm_test_params *params);
 void ble_sm_test_util_us_sc_bad(struct ble_sm_test_params *params);
