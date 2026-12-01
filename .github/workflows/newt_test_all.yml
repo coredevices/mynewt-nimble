@@ -19,23 +19,42 @@
 
 name: Unit tests
 
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - pebbleos
+  pull_request:
+
+env:
+  # Kept fixed so that only changes of this repository can break the tests
+  GO_VERSION: '1.27'
+  NEWT_VERSION: dd1194d9db76
+  CORE_VERSION: d13ae7f14d60391cf535574ce35bc05374104aea
 
 jobs:
   newt_test:
-    name: Run newt test all
+    name: Run the NimBLE unit tests (${{ matrix.config }})
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - config: default
+            packages: >-
+              @apache-mynewt-nimble/nimble/host/test
+              @apache-mynewt-nimble/nimble/host/audio/test
+              @apache-mynewt-nimble/nimble/controller/test
+          # The controller is left out: it is not used and has findings
+          - config: sanitizers
+            packages: >-
+              @apache-mynewt-nimble/nimble/host/test
+              @apache-mynewt-nimble/nimble/host/audio/test
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-go@v3
         with:
-          go-version: 'stable'
+          go-version: ${{ env.GO_VERSION }}
       - name: Install Dependencies
-        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
              sudo apt-get update
@@ -44,26 +63,37 @@ jobs:
         shell: bash
         run: |
              go version
-             go install mynewt.apache.org/newt/newt@latest
+             go install mynewt.apache.org/newt/newt@${NEWT_VERSION}
       - name: Setup project
         shell: bash
         run: |
-             newt new build
-             cp -f .github/project_newt_test_all.yml build/project.yml
+             mkdir -p build/targets
+             cp -r targets/unittest build/targets/
+             sed "s/@CORE_VERSION@/${CORE_VERSION}/" \
+                 .github/project_newt_test_all.yml > build/project.yml
              cd build
              newt upgrade --shallow=1
              rm -rf repos/apache-mynewt-nimble
              git clone .. repos/apache-mynewt-nimble
-             cd ..
-      - name: Switch to main mcuboot
-        # This is temporary until next mcuboot release is available
+      - name: Enable sanitizers
+        if: matrix.config == 'sanitizers'
         shell: bash
         run: |
-             cd build/repos/mcuboot
-             git fetch origin main:main
-             git checkout main
-      - name: newt test all
+             # Alignment, null arguments of no length and leaks have
+             # findings in code that is not of this repository
+             cat >> build/targets/unittest/pkg.yml <<EOF
+
+             pkg.cflags:
+                 - -fsanitize=address,undefined
+                 - -fno-sanitize=alignment,nonnull-attribute
+                 - -fno-sanitize-recover=undefined
+                 - -fno-omit-frame-pointer
+             pkg.lflags:
+                 - -fsanitize=address,undefined
+             EOF
+             echo "ASAN_OPTIONS=detect_leaks=0" >> "$GITHUB_ENV"
+      - name: newt test
         shell: bash
         run: |
              cd build
-             newt test all
+             newt test ${{ matrix.packages }}

@@ -27,7 +27,7 @@ project.repositories:
 #
 repository.apache-mynewt-core:
     type: github
-    vers: 0.0.0
+    vers: "@CORE_VERSION@-commit"
     user: apache
     repo: mynewt-core
 
@@ -37,3 +37,4 @@ project.repositories.allowed:
        - apache-mynewt-mcumgr
        - mcuboot
        - mbedtls
+       - tinycbor
