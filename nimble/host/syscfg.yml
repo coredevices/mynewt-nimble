@@ -539,6 +539,173 @@ syscfg.defs:
         restrictions:
             - 'BLE_ISO_BROADCAST_SOURCE if 0'
 
+    # BR/EDR settings.
+    BLE_BREDR:
+        description: >
+            Enables BR/EDR (Bluetooth Classic) support in the host, next to
+            LE, on a dual-mode controller. Host flow control does not cover
+            BR/EDR connections, so the two cannot be combined.
+        value: 0
+        restrictions:
+            - '!BLE_HS_FLOW_CTRL if 1'
+    BLE_BREDR_MAX_CONNECTIONS:
+        description: >
+            The maximum number of concurrent BR/EDR ACL connections.
+        value: 1
+    BLE_BREDR_IDLE_TIMEOUT:
+        description: >
+            Time, in milliseconds, after which a BR/EDR connection that has
+            no L2CAP channel and no synchronous connection is terminated, so
+            that a peer that does nothing does not keep others from
+            connecting. 0 keeps such connections.
+        value: 30000
+    BLE_BREDR_MIN_ENC_KEY_SIZE:
+        description: >
+            The shortest encryption key, in bytes, a BR/EDR connection may
+            have to count as encrypted. A connection that turns encryption
+            on with a shorter one is terminated.
+        value: 16
+        range: 7..16
+    BLE_BREDR_SC:
+        description: >
+            Enables Secure Connections for BR/EDR connections. A controller
+            that has them is told the host does too, so connections to peers
+            that also do are paired with P-256 and encrypted with AES-CCM.
+            Other peers are paired and encrypted as without it.
+        value: 1
+    BLE_BREDR_MAX_LINK_KEYS:
+        description: >
+            The number of BR/EDR link keys the store keeps.
+        value: 2
+    BLE_BREDR_L2CAP_MAX_CHANS:
+        description: >
+            The number of BR/EDR L2CAP channels, over all connections.
+        value: 4
+    BLE_BREDR_L2CAP_MTU:
+        description: >
+            The largest SDU the host accepts on a BR/EDR L2CAP channel.
+        value: 672
+    BLE_BREDR_L2CAP_ERTM:
+        description: >
+            Enables Enhanced Retransmission Mode on the BR/EDR L2CAP
+            channels that ask for it.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+    BLE_BREDR_L2CAP_ERTM_MAX_CHANS:
+        description: >
+            The number of BR/EDR L2CAP channels that can be in Enhanced
+            Retransmission Mode at a time.
+        value: 1
+    BLE_BREDR_L2CAP_ERTM_MPS:
+        description: >
+            The largest payload of an I-frame the host accepts and sends.
+            It is at most BLE_BREDR_L2CAP_MTU.
+        value: 672
+        range: 48..65529
+    BLE_BREDR_L2CAP_ERTM_RX_WINDOW:
+        description: >
+            The number of I-frames the peer may send ahead of their
+            acknowledgement.
+        value: 8
+        range: 1..32
+    BLE_BREDR_L2CAP_ERTM_TX_WINDOW:
+        description: >
+            The number of I-frames the host sends ahead of their
+            acknowledgement at most, if the peer takes as many.
+        value: 4
+        range: 1..63
+    BLE_BREDR_L2CAP_ERTM_MAX_TRANSMIT:
+        description: >
+            The number of times the peer is told to send an I-frame before
+            it gives up on the channel; 0 for no limit.
+        value: 3
+        range: 0..255
+    BLE_BREDR_SDP_MAX_RECORDS:
+        description: >
+            The number of service records the SDP server can hold.
+        value: 2
+    BLE_BREDR_SDP_MAX_SEARCHES:
+        description: >
+            The number of searches of a service of a peer the SDP client
+            can hold: one goes on at a time and the rest waits. Each
+            profile that connects to a peer makes one.
+        value: 2
+        range: 1..255
+    BLE_BREDR_RFCOMM_MAX_DLCS:
+        description: >
+            The number of RFCOMM data link connections, over all sessions.
+            Each profile connected over RFCOMM takes one.
+        value: 2
+    BLE_BREDR_RFCOMM_MTU:
+        description: >
+            The largest RFCOMM frame payload the host accepts.
+        value: 127
+    BLE_BREDR_SCO:
+        description: >
+            Enables synchronous (SCO and eSCO) connections.
+        value: 0
+    BLE_BREDR_HFP_HF:
+        description: >
+            Enables the Hands-Free role of the Hands-Free Profile.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+            - 'BLE_BREDR_SCO if 1'
+    BLE_BREDR_HFP_HF_MAX_CONNECTIONS:
+        description: >
+            The number of audio gateways the Hands-Free role can be
+            connected to at a time, each over its own ACL connection. Each
+            takes one of BLE_BREDR_RFCOMM_MAX_DLCS. Only one of them has
+            the audio at a time.
+        value: 1
+        range: 1..255
+    BLE_BREDR_HFP_HF_RFCOMM_CHANNEL:
+        description: >
+            The RFCOMM server channel of the Hands-Free service.
+        value: 1
+    BLE_BREDR_HFP_HF_WBS:
+        description: >
+            Enables wide band speech in the Hands-Free role: the codec of
+            the audio connection is negotiated with the audio gateway, which
+            may select mSBC. The application codes and decodes mSBC itself.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR_HFP_HF if 1'
+    BLE_BREDR_HFP_HF_ECNR:
+        description: >
+            Tells the audio gateway that the Hands-Free role cancels echo
+            or reduces noise, which the application does itself, and lets it
+            ask the audio gateway to stop doing so.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR_HFP_HF if 1'
+    BLE_BREDR_PBAP_PCE:
+        description: >
+            Enables the Phone Book Client Equipment role of the Phone Book
+            Access Profile. Its link is one more of BLE_BREDR_RFCOMM_MAX_DLCS
+            and its service record one more of BLE_BREDR_SDP_MAX_RECORDS.
+            With BLE_BREDR_L2CAP_ERTM it goes over L2CAP with a server that
+            does so, which takes one of BLE_BREDR_L2CAP_ERTM_MAX_CHANS, and
+            over RFCOMM otherwise.
+        value: 0
+        restrictions:
+            - 'BLE_BREDR if 1'
+    BLE_BREDR_PBAP_PCE_MAX_CONNECTIONS:
+        description: >
+            The number of servers the Phone Book Client Equipment role can
+            be connected to at a time, each over its own ACL connection.
+            Each takes an OBEX session, and a link as BLE_BREDR_PBAP_PCE
+            tells.
+        value: 1
+        range: 1..255
+    BLE_BREDR_OBEX_MAX_PKT_LEN:
+        description: >
+            The largest OBEX packet the host accepts and sends. An OBEX
+            session keeps two buffers of this size.
+        value: 512
+        range: 255..65535
+
 syscfg.logs:
     BLE_HS_LOG:
         module: MYNEWT_VAL(BLE_HS_LOG_MOD)

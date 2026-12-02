@@ -49,6 +49,10 @@ jobs:
             packages: >-
               @apache-mynewt-nimble/nimble/host/test
               @apache-mynewt-nimble/nimble/host/audio/test
+          # BR/EDR with none of its optional parts
+          - config: bredr-minimal
+            packages: >-
+              @apache-mynewt-nimble/nimble/host/test
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-go@v3
@@ -92,6 +96,19 @@ jobs:
                  - -fsanitize=address,undefined
              EOF
              echo "ASAN_OPTIONS=detect_leaks=0" >> "$GITHUB_ENV"
+      - name: Disable the optional parts of BR/EDR
+        if: matrix.config == 'bredr-minimal'
+        shell: bash
+        run: |
+             cat > build/targets/unittest/syscfg.yml <<EOF
+             syscfg.vals:
+                 BLE_BREDR_SCO: 0
+                 BLE_BREDR_HFP_HF: 0
+                 BLE_BREDR_HFP_HF_WBS: 0
+                 BLE_BREDR_HFP_HF_ECNR: 0
+                 BLE_BREDR_PBAP_PCE: 0
+                 BLE_BREDR_L2CAP_ERTM: 0
+             EOF
       - name: newt test
         shell: bash
         run: |
